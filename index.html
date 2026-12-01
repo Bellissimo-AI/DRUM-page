@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DRUM — Dense Reliability Utilization Module for Robust Autonomous Driving Perception</title>
+  <meta name="description" content="DRUM learns a spatially varying, non-competitive reliability gate for camera and LiDAR BEV features and applies it before fusion, improving 3D detection under glare, night, rain, fog and long range. AAAI 2027.">
+  <meta property="og:title" content="DRUM: Dense Reliability Utilization Module for Robust Autonomous Driving Perception (AAAI 2027)">
+  <meta property="og:description" content="Region-level, non-competitive sigmoid gates per modality, applied before LiDAR-camera BEV fusion. State of the art on aiMotive diverse, corner-case and long-range detection.">
+  <meta property="og:image" content="static/img/Model.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F1D31'/%3E%3Cpath d='M7 9h8v14H7z' fill='%23E07A2E'/%3E%3Cpath d='M17 9h8v14h-8z' fill='%231E9BC7'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css">
+  <script>
+    // apply saved / OS theme before paint
+    (function () {
+      var t = null; try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><i aria-hidden="true"></i>DRUM</a>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#method">Method</a>
+      <a href="#gates">Gates</a>
+      <a href="#results">Results</a>
+      <a href="#qualitative">Qualitative</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+    <button class="theme-btn" id="theme-btn" type="button" aria-label="Toggle dark mode">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.6A8.5 8.5 0 0 1 9.4 3.3a.6.6 0 0 0-.8-.7A10 10 0 1 0 21.4 15.4a.6.6 0 0 0-.7-.8z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4.5"/><path d="M11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.2 2.8l2.1 2.1-1.4 1.4-2.1-2.1zM17.7 16.3l2.1 2.1-1.4 1.4-2.1-2.1zM2.8 19.8l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z"/></svg>
+    </button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="venue">AAAI 2027</span>
+    <h1 class="title">
+      <span class="name">DRUM</span>
+      Dense Reliability Utilization Module for Robust Autonomous Driving Perception
+    </h1>
+    <p class="authors">
+      <span><a href="https://bellissimo-ai.github.io/" target="_blank" rel="noopener">Junhyung Kim</a><sup>1</sup></span>,&nbsp;
+      <span><a href="https://rkdrn79.github.io/" target="_blank" rel="noopener">Mingu Kang</a><sup>2</sup></span>,&nbsp;
+      <span><a href="https://dli.skku.edu/" target="_blank" rel="noopener">YunSeok Choi</a><sup>1,†</sup></span>
+    </p>
+    <p class="affil"><sup>1</sup>Sungkyunkwan University &nbsp;&nbsp; <sup>2</sup>Seoul National University</p>
+    <p class="affil-note">† Corresponding author</p>
+
+    <div class="btns">
+      <!-- TODO: replace href="#" and remove class="disabled" once each link exists -->
+      <a class="btn disabled" href="#" aria-disabled="true"><!-- TODO: AAAI 2027 paper / proceedings PDF link -->
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5zM7 12v1.6h10V12zm0 3.4V17h10v-1.6zm0 3.4v1.6h6v-1.6z"/></svg>
+        Paper <span class="soon">soon</span></a>
+      <a class="btn disabled" href="#" aria-disabled="true"><!-- TODO: arXiv link -->
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4.2l4.8 6.6L16.8 4H21l-6.9 9.3L21 20h-4.2L12 15.4 7.2 20H3l6.9-6.7z"/></svg>
+        arXiv <span class="soon">soon</span></a>
+      <a class="btn" href="https://github.com/Bellissimo-AI/DRUM" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 7.4 7.2 6 1.2 12l6 6 1.4-1.4L4 12zm6.8 0L16.8 6l6 6-6 6-1.4-1.4L20 12z"/></svg>
+        Code</a>
+    </div>
+
+    <div class="tldr">
+      <span class="tag">TL;DR</span>
+      <p>Sensors fail <b>locally</b>: glare or night darkens part of the <span class="cam">camera</span> view, rain, fog and long range thin out part of the <span class="lid">LiDAR</span> scan. <b>DRUM</b> learns, from the camera and LiDAR BEV features themselves, a <b>spatially varying gate per modality</b> and applies it before fusion. The gates are <b>non-competitive</b> (sigmoid, not softmax), so both sensors can be turned down where neither is informative.</p>
+    </div>
+  </div>
+</header>
+
+<div class="teaser-band">
+  <div class="teaser" id="teaser">
+    <video src="static/video/teaser.mp4" poster="static/video/teaser_poster.jpg" muted loop playsinline preload="metadata"
+           aria-label="Teaser video: how DRUM gates camera and LiDAR features by local reliability before fusion"></video>
+    <div class="vp">
+      <button class="vp-btn" type="button" aria-label="Play">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>
+      </button>
+      <input class="vp-seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+      <span class="vp-time">0:00</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="sec tinted" id="overview">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Sensor reliability changes across the scene</h2>
+      <p class="lede">The <span class="cam">camera</span> can be blinded by glare or darkness in one region, while <span class="lid">LiDAR</span> becomes sparse far away or in rain and fog. Fusing with fixed or globally shared weights <span class="u">carries those degraded features into the fused BEV map</span>.</p>
+    </div>
+
+    <figure class="figure clipfig reveal">
+      <div class="clip"><video data-src="static/video/clips/problem.mp4" poster="static/video/clips/problem.jpg" muted loop playsinline preload="none" aria-label="Animation: camera and LiDAR degrade in different parts of the same driving scene"></video></div>
+      <figcaption><b>Why fixed fusion fails.</b> Glare washes out part of the camera image and LiDAR returns almost nothing far away. Fusing both with one fixed rule turns the glare into a ghost car and misses the far car. Illustrative example with stock footage.</figcaption>
+    </figure>
+
+    <ul class="cards reveal">
+      <li><span class="n">1</span><h4>Reliability as a learned gate</h4><p>Reliability is a <b>spatially varying gating signal</b> learned from the modality features alone, and we check that it <b>tracks controlled sensor degradation</b>.</p></li>
+      <li><span class="n">2</span><h4>DRUM</h4><p>Splits the BEV space into <b>latent reliability regions</b> and uses <b>non-competitive sigmoid gates</b>, so both modalities can be suppressed where neither is informative.</p></li>
+      <li><span class="n">3</span><h4>Robust and light</h4><p>Gains across <b>diverse scenarios, corner cases and long-range</b> detection on aiMotive, competitive on nuScenes, with a small fusion-module overhead.</p></li>
+    </ul>
+
+    <details class="more reveal">
+      <summary>Read the abstract</summary>
+      <div class="prose">
+        <p>Robust autonomous driving perception requires effective LiDAR-camera fusion to understand complex driving scenes. However, existing Bird's-Eye View (BEV) fusion methods often combine modalities without considering the region-dependent reliability of each sensor. This design limits robustness against camera and LiDAR degradation caused by occlusion, visual corruption, adverse weather, and long-range sparsity. To overcome this limitation, we propose <b>DRUM (Dense Reliability Utilization Module)</b>, a reliability-aware BEV fusion framework that modulates each modality according to how informative it is in different parts of a scene.</p>
+        <p>Rather than using a fixed fusion rule, DRUM learns a spatially varying gating signal from camera and LiDAR features that responds to local sensor degradation, strengthening informative regions and suppressing degraded observations. This enables the fused representation to adapt to local sensor quality. DRUM achieves state-of-the-art performance on aiMotive across diverse scenarios, controlled corner cases, and long-range detection, and further generalizes to nuScenes with competitive accuracy while maintaining efficient fusion-module overhead. Controlled degradation experiments further show that the learned gates respond selectively to the degraded modality.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============ METHOD ============ -->
+<section class="sec" id="method">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>How DRUM gates each sensor</h2>
+      <p class="lede">From <span class="cam">camera</span> and <span class="lid">LiDAR</span> BEV features, DRUM predicts a dense, channel-wise reliability map for each modality, multiplies it into that modality's features, and only then fuses.</p>
+    </div>
+
+    <div class="clip-grid reveal">
+      <figure class="figure clipfig">
+        <div class="clip"><video data-src="static/video/clips/idea.mp4" poster="static/video/clips/idea.jpg" muted loop playsinline preload="none" aria-label="Animation: each modality gets its own reliability map before fusion"></video></div>
+        <figcaption><b>Learned trust maps.</b> DRUM learns, for each sensor, how much to trust it at every location: camera trust drops inside the glare, LiDAR trust drops at long range. Features are scaled by these maps before fusion.</figcaption>
+      </figure>
+      <figure class="figure clipfig">
+        <div class="clip"><video data-src="static/video/clips/method.mp4" poster="static/video/clips/method.jpg" muted loop playsinline preload="none" aria-label="Animation: region assignment, region-wise aggregation and shared gating"></video></div>
+        <figcaption><b>Group → summarize → decide → paint back.</b> ARA groups top-view cells into regions, RFA pools each sensor’s features per region, SGN outputs a camera and a LiDAR trust per region, and these are painted back into dense maps.</figcaption>
+      </figure>
+    </div>
+
+    <ul class="cards reveal">
+      <li><span class="n">ARA</span><h4>Adaptive Region Assignment</h4><p>Softly assigns each BEV location (on a stride-2 grid) to <b>R latent regions</b> via temperature-scaled cosine similarity to learnable region queries, with no predefined partitions.</p></li>
+      <li><span class="n">RFA</span><h4>Region-wise Feature Aggregation</h4><p>Pools each modality's features inside each region into a <b>region-level descriptor</b> that summarizes layout, sparsity and degradation.</p></li>
+      <li><span class="n">SGN</span><h4>Shared Gating Network</h4><p>Per-modality gate MLPs, shared across regions, output <b>sigmoid channel-wise gates</b>; these are mixed back with the assignment weights and upsampled to full BEV resolution.</p></li>
+    </ul>
+
+    <details class="more reveal">
+      <summary>Paper figure: full architecture</summary>
+      <figure class="figure">
+        <div class="img-holder"><img class="zoomable" src="static/img/Model.jpg" alt="DRUM architecture: camera and LiDAR BEV features pass through ARA, RFA and SGN to produce dense reliability maps that modulate each modality before fusion, followed by a BEV network and a CenterPoint-style head." loading="lazy"></div>
+        <figcaption><b>Overall architecture.</b> Given camera and LiDAR BEV features, DRUM infers a spatially varying gating signal for each modality. ARA assigns each BEV location to latent reliability regions, RFA aggregates modality-specific features within each region, and SGN predicts non-competitive reliability for each modality and projects it back to dense channel-wise reliability maps, which modulate the camera and LiDAR features before fusion. The fused BEV representation is refined by a lightweight BEV network and passed to a CenterPoint-style detection head.</figcaption>
+      </figure>
+    </details>
+
+    <div class="split sub-block reveal">
+      <figure class="figure clipfig">
+        <div class="clip"><video data-src="static/video/clips/gates.mp4" poster="static/video/clips/gates.jpg" muted loop playsinline preload="none" aria-label="Animation: sigmoid gates can both drop, softmax weights must sum to one"></video></div>
+        <figcaption><b>A seesaw vs. two dials.</b> Softmax weights sum to one, so one sensor always keeps at least half. DRUM’s independent sigmoid gates can turn both down, e.g. at night in fog.</figcaption>
+      </figure>
+      <div class="prose">
+        <h3>Non-competitive gating</h3>
+        <p>Each gate is an independent sigmoid, g<sup>m</sup> = σ(MLP<sub>m</sub>(h<sub>r</sub>)), so reliability is a property of each modality on its own, not a relative score.</p>
+        <ul class="vs">
+          <li><b>Softmax (competitive)</b>Weights satisfy Σ<sub>m</sub> w<sup>m</sup> = 1: if one sensor goes down, the other must go up, even when it is degraded too. The fraction of locations where both fall below 0.5 is exactly zero.</li>
+          <li class="ours"><b>Sigmoid (DRUM)</b>Both gates can drop at once, e.g. at night in rain. DRUM uses this regime at 8.2% of locations on clean inputs and 32.4% without LiDAR.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sub-block reveal">
+      <div class="sec-head"><h3>Fusion and training objective</h3></div>
+      <div class="eq" style="margin-top:16px">X<sup>f</sup> = ψ( Σ<sub>m</sub> T<sub>m</sub>( X<sup>m</sup> ⊙ G<sup>m</sup> ) ) &nbsp;&nbsp;&nbsp;&nbsp; 𝓛 = 𝓛<sub>task</sub> + λ<sub>ent</sub> 𝓛<sub>ent</sub> + λ<sub>bal</sub> 𝓛<sub>bal</sub></div>
+      <ul class="prose terms">
+        <li><b>G<sup>m</sup></b>: dense channel-wise reliability map of modality m (<span class="cam">camera</span> or <span class="lid">LiDAR</span>); T<sub>m</sub> and ψ are 3×3 convolutions.</li>
+        <li><b>𝓛<sub>task</sub></b>: the CenterPoint-style detection loss (center heatmap + 3D box regression). The gates get no supervision on sensor quality.</li>
+        <li><b>𝓛<sub>ent</sub></b>: keeps the region-assignment entropy near a target (α log R), so assignments are neither too sharp nor too uniform.</li>
+        <li><b>𝓛<sub>bal</sub></b>: encourages balanced region usage so that a few regions do not absorb most BEV locations.</li>
+      </ul>
+    </div>
+    <p class="tbl-note">Clips are illustrative (stock footage); all reported numbers come from the paper.</p>
+  </div>
+</section>
+
+<!-- ============ GATES ============ -->
+<section class="sec tinted" id="gates">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Do the gates track reliability?</h2>
+      <p class="lede">Hold the scene fixed and raise only the corruption severity. If the gates mean reliability, the degraded modality's gate should fall and the <b>intact one should stay put</b>.</p>
+    </div>
+
+    <figure class="figure clipfig reveal">
+      <div class="clip"><video data-src="static/video/clips/evidence.mp4" poster="static/video/clips/evidence.jpg" muted loop playsinline preload="none" aria-label="Animation: camera gate falls as blur grows, LiDAR gate falls as fog grows, the other gate stays flat"></video></div>
+      <figcaption><b>Dose–response.</b> More blur lowers the camera gate, more fog lowers the LiDAR gate, and the untouched sensor's gate stays flat. Illustrative clip with stock footage; numbers below are from the paper.</figcaption>
+    </figure>
+
+    <ul class="keynums reveal">
+      <li class="k-cam"><span class="kv">0.49 → 0.17</span><span class="kk">Camera gate</span><span class="kc">as motion blur grows: <b>−65%</b></span><span class="km">Controlled degradation, aiMotive</span></li>
+      <li class="k-lid"><span class="kv">0.505 → 0.438</span><span class="kk">LiDAR gate</span><span class="kc">as fog density grows</span><span class="km">Controlled degradation, aiMotive</span></li>
+      <li><span class="kv">&lt; 0.01</span><span class="kk">Intact modality</span><span class="kc">gate of the <b>non-degraded</b> sensor varies by less than this in both sweeps</span><span class="km">Selective, not generic</span></li>
+      <li><span class="kv">17.8%</span><span class="kk">Both gates &lt; 0.5 at night</span><span class="kc">vs <b>5.4%</b> on highways</span><span class="km">Naturally occurring degradation</span></li>
+    </ul>
+
+    <div class="insight reveal">
+      <p><b>Same shape in every scenario.</b> Both trends hold in every scenario; the curves differ in offset but not in shape. At the weakest blur (σ = 1) the camera gate does not drop yet, and the response saturates at the strongest settings.</p>
+    </div>
+
+    <details class="more reveal">
+      <summary>Paper figure: gate response to graded degradation</summary>
+      <figure class="figure">
+        <div class="img-holder"><img class="zoomable" src="static/img/severity_curves.jpg" alt="Dose-response curves: camera gate versus motion blur severity and LiDAR gate versus fog density, with the intact modality's gate as dashed lines." loading="lazy"></div>
+        <figcaption><b>Gate response to graded sensor degradation.</b> Solid lines denote the gate of the degraded modality; the dashed line denotes the gate of the intact modality, which stays flat throughout.</figcaption>
+      </figure>
+    </details>
+
+    <details class="more reveal">
+      <summary>Paper figure: dominant modality under Motion Blur and LiDAR Fog</summary>
+      <div class="fig-pair">
+        <figure class="figure">
+          <div class="img-holder"><img class="zoomable" src="static/img/MB_dominance.jpg" alt="Dominant modality ratios under increasing Motion Blur." loading="lazy"></div>
+          <figcaption><b>(a) Motion Blur (MB).</b></figcaption>
+        </figure>
+        <figure class="figure">
+          <div class="img-holder"><img class="zoomable" src="static/img/LF_dominance.jpg" alt="Dominant modality ratios under increasing LiDAR Fog." loading="lazy"></div>
+          <figcaption><b>(b) LiDAR Fog (LF).</b></figcaption>
+        </figure>
+      </div>
+      <p class="tbl-note">Changes in dominant modality ratios under increasing Motion Blur (MB) and LiDAR Fog (LF), measured using a gate threshold of 0.5.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section class="sec" id="results">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Better where sensors struggle</h2>
+      <p class="lede">On aiMotive, DRUM is compared with uncertainty-aware methods inserted at the same pre-fusion point of BEVFusion. Metrics are <b>all-point AP</b> (11-point AP in the tables), averaged over three seeds.</p>
+    </div>
+
+    <ul class="keynums reveal">
+      <li><span class="kv">69.1</span><span class="kk">Diverse scenarios (mean AP)</span><span class="kc">vs <b>66.7</b> HyperDUM</span><span class="km">aiMotive: highway, urban, night, rain</span></li>
+      <li><span class="kv">68.6</span><span class="kk">Corner cases (mean AP)</span><span class="kc">vs <b>65.2</b> HyperDUM</span><span class="km">Motion Blur, Over-/Under-Exposure, LiDAR-Fog</span></li>
+      <li><span class="kv">52.2</span><span class="kk">Long range &gt;75 m (mean AP)</span><span class="kc">vs <b>46.5</b> HyperDUM; <b>+17.1 AP</b> in rain</span><span class="km">aiMotive distant</span></li>
+      <li><span class="kv">70.9<small> mAP</small></span><span class="kk">nuScenes val, 72.9 NDS</span><span class="kc">fusion-module overhead <b>0.127B FLOPs</b></span><span class="km">Camera + LiDAR, no TTA</span></li>
+    </ul>
+    <p class="tbl-note">Seed standard deviations: 0.3, 0.5 and 0.5 all-point AP on the diverse, corner-case and distant means.</p>
+
+    <details class="more reveal">
+      <summary>Full tables &amp; ablation</summary>
+      <p class="tbl-note" style="margin-top:0 !important">aiMotive cells: all-point AP / 11-point interpolation AP. <b>Bold</b>: best, <u>underline</u>: second best (as in the paper).</p>
+
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <caption><b>aiMotive, diverse scenarios.</b></caption>
+          <thead><tr><th>Method</th><th>Highway</th><th>Urban</th><th>Night</th><th>Rain</th><th>Mean</th></tr></thead>
+          <tbody>
+<tr><td>BEVFusion</td><td>72.6<span class="s"> / 69.1</span></td><td>63.7<span class="s"> / 63.5</span></td><td>74.7<span class="s"> / 73.1</span></td><td>42.8<span class="s"> / 42.8</span></td><td>65.7<span class="s"> / 64.8</span></td></tr>
+<tr><td>InfMCD</td><td><u>72.6</u><span class="s"> / <u>69.7</u></span></td><td>62.0<span class="s"> / 59.6</span></td><td>75.1<span class="s"> / 73.7</span></td><td>35.6<span class="s"> / 37.4</span></td><td>64.6<span class="s"> / 64.6</span></td></tr>
+<tr><td>InfNoise</td><td>70.1<span class="s"> / 68.5</span></td><td>63.1<span class="s"> / 60.4</span></td><td>75.1<span class="s"> / 74.2</span></td><td>35.6<span class="s"> / 37.4</span></td><td>64.6<span class="s"> / 64.6</span></td></tr>
+<tr><td>PostNet</td><td>69.2<span class="s"> / 68.0</span></td><td>61.4<span class="s"> / 59.8</span></td><td>73.3<span class="s"> / 69.0</span></td><td>35.0<span class="s"> / 37.6</span></td><td>63.1<span class="s"> / 60.2</span></td></tr>
+<tr><td>LDU</td><td>71.5<span class="s"> / 69.3</span></td><td>62.5<span class="s"> / 60.1</span></td><td><u>76.5</u><span class="s"> / <u>75.0</u></span></td><td>40.5<span class="s"> / 41.2</span></td><td>64.7<span class="s"> / 64.7</span></td></tr>
+<tr><td>HyperDUM</td><td>72.2<span class="s"> / 69.6</span></td><td><u>64.8</u><span class="s"> / <u>64.5</u></span></td><td><b>76.7</b><span class="s"> / <b>75.2</b></span></td><td><u>44.8</u><span class="s"> / <u>45.5</u></span></td><td><u>66.7</u><span class="s"> / <u>66.0</u></span></td></tr>
+<tr class="ours sep"><td>DRUM (Ours)</td><td><b>76.7</b><span class="s"> / <b>74.9</b></span></td><td><b>67.2</b><span class="s"> / <b>66.9</b></span></td><td>75.7<span class="s"> / 74.3</span></td><td><b>51.3</b><span class="s"> / <b>51.4</b></span></td><td><b>69.1</b><span class="s"> / <b>67.6</b></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <caption><b>aiMotive, corner cases:</b> Motion Blur (MB), Over-Exposure (OE), Under-Exposure (UE), LiDAR-Fog (LF).</caption>
+          <thead><tr><th>Method</th><th>MB</th><th>OE</th><th>UE</th><th>LF</th><th>Mean</th></tr></thead>
+          <tbody>
+<tr><td>BEVFusion</td><td>64.1<span class="s"> / 63.7</span></td><td>62.4<span class="s"> / 59.3</span></td><td>63.6<span class="s"> / 63.2</span></td><td>65.1<span class="s"> / 65.1</span></td><td>63.8<span class="s"> / 62.8</span></td></tr>
+<tr><td>InfMCD</td><td>62.0<span class="s"> / 62.0</span></td><td>64.5<span class="s"> / 64.3</span></td><td>63.2<span class="s"> / 63.5</span></td><td>64.3<span class="s"> / 63.8</span></td><td>63.5<span class="s"> / 63.4</span></td></tr>
+<tr><td>InfNoise</td><td>62.6<span class="s"> / 62.6</span></td><td>64.9<span class="s"> / 64.7</span></td><td>63.2<span class="s"> / 60.1</span></td><td>65.2<span class="s"> / 65.0</span></td><td>64.0<span class="s"> / 63.1</span></td></tr>
+<tr><td>PostNet</td><td>60.4<span class="s"> / 58.9</span></td><td>63.1<span class="s"> / 60.0</span></td><td>60.2<span class="s"> / 59.2</span></td><td>64.1<span class="s"> / 60.6</span></td><td>62.0<span class="s"> / 59.7</span></td></tr>
+<tr><td>LDU</td><td>62.1<span class="s"> / 62.2</span></td><td>65.1<span class="s"> / 64.8</span></td><td>62.9<span class="s"> / 60.0</span></td><td>65.5<span class="s"> / 65.1</span></td><td>63.9<span class="s"> / 63.0</span></td></tr>
+<tr><td>HyperDUM</td><td><u>64.4</u><span class="s"> / <u>64.0</u></span></td><td><u>66.2</u><span class="s"> / <u>65.4</u></span></td><td><u>64.2</u><span class="s"> / <u>63.9</u></span></td><td><u>65.9</u><span class="s"> / <u>65.2</u></span></td><td><u>65.2</u><span class="s"> / <u>64.6</u></span></td></tr>
+<tr class="ours sep"><td>DRUM (Ours)</td><td><b>68.9</b><span class="s"> / <b>67.5</b></span></td><td><b>68.9</b><span class="s"> / <b>67.5</b></span></td><td><b>68.8</b><span class="s"> / <b>67.4</b></span></td><td><b>67.7</b><span class="s"> / <b>66.9</b></span></td><td><b>68.6</b><span class="s"> / <b>67.3</b></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <caption><b>aiMotive, distant scenarios (&gt;75 m).</b></caption>
+          <thead><tr><th>Method</th><th>Highway</th><th>Urban</th><th>Night</th><th>Rain</th><th>Mean</th></tr></thead>
+          <tbody>
+<tr><td>BEVFusion</td><td><u>45.6</u><span class="s"> / 45.3</span></td><td>46.4<span class="s"> / 45.5</span></td><td><u>44.5</u><span class="s"> / <u>45.9</u></span></td><td><u>42.6</u><span class="s"> / <u>42.9</u></span></td><td>45.8<span class="s"> / 46.9</span></td></tr>
+<tr><td>InfMCD</td><td>45.6<span class="s"> / <u>46.3</u></span></td><td>38.9<span class="s"> / 38.1</span></td><td>42.1<span class="s"> / 42.0</span></td><td>26.1<span class="s"> / 28.5</span></td><td>40.7<span class="s"> / 41.6</span></td></tr>
+<tr><td>InfNoise</td><td>40.7<span class="s"> / 40.4</span></td><td>42.4<span class="s"> / 40.9</span></td><td>38.8<span class="s"> / 40.0</span></td><td>29.3<span class="s"> / 32.8</span></td><td>40.9<span class="s"> / 42.0</span></td></tr>
+<tr><td>PostNet</td><td>41.1<span class="s"> / 40.6</span></td><td>39.5<span class="s"> / 40.2</span></td><td>40.4<span class="s"> / 41.9</span></td><td>28.6<span class="s"> / 29.0</span></td><td>39.4<span class="s"> / 41.7</span></td></tr>
+<tr><td>LDU</td><td>43.1<span class="s"> / 45.0</span></td><td>40.2<span class="s"> / 41.7</span></td><td>42.9<span class="s"> / 42.5</span></td><td>31.1<span class="s"> / 34.1</span></td><td>40.6<span class="s"> / 42.2</span></td></tr>
+<tr><td>HyperDUM</td><td>44.9<span class="s"> / 46.1</span></td><td><u>47.9</u><span class="s"> / <u>48.9</u></span></td><td>44.4<span class="s"> / <b>46.1</b></span></td><td>40.5<span class="s"> / 41.6</span></td><td><u>46.5</u><span class="s"> / <u>48.3</u></span></td></tr>
+<tr class="ours sep"><td>DRUM (Ours)</td><td><b>50.6</b><span class="s"> / <b>50.7</b></span></td><td><b>53.2</b><span class="s"> / <b>54.1</b></span></td><td><b>45.3</b><span class="s"> / 45.8</span></td><td><b>59.7</b><span class="s"> / <b>60.2</b></span></td><td><b>52.2</b><span class="s"> / <b>52.7</b></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tbl-grid">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <caption><b>nuScenes validation</b> (no ensemble or TTA). General fusion methods: numbers from their papers. Uncertainty-aware group: same insertion point and protocol as DRUM.</caption>
+            <thead><tr><th>Method</th><th class="c">Modality</th><th>mAP</th><th>NDS</th></tr></thead>
+            <tbody>
+<tr class="group"><td colspan="4">General LiDAR-camera fusion</td></tr>
+<tr><td>FUTR3D</td><td class="c">CL</td><td>64.5</td><td>68.3</td></tr>
+<tr><td>AMVP</td><td class="c">CL</td><td>67.1</td><td>70.8</td></tr>
+<tr><td>AutoAlignV2</td><td class="c">CL</td><td>67.1</td><td>71.2</td></tr>
+<tr><td>TransFusion</td><td class="c">CL</td><td>67.5</td><td>71.3</td></tr>
+<tr><td>CMT</td><td class="c">CL</td><td>67.9</td><td>70.8</td></tr>
+<tr><td>BEVFusion</td><td class="c">CL</td><td>68.5</td><td>71.4</td></tr>
+<tr><td>MSMDFusion</td><td class="c">CL</td><td>69.3</td><td>72.1</td></tr>
+<tr><td>DeepInteraction</td><td class="c">CL</td><td>69.9</td><td>72.7</td></tr>
+<tr><td>SparseFusion</td><td class="c">CL</td><td><u>70.5</u></td><td><u>72.8</u></td></tr>
+<tr><td>GAFusion</td><td class="c">CL</td><td><b>72.1</b></td><td><b>73.5</b></td></tr>
+<tr class="group"><td colspan="4">Uncertainty-aware fusion</td></tr>
+<tr><td>PostNet</td><td class="c">CL</td><td>66.7</td><td>69.9</td></tr>
+<tr><td>LDU</td><td class="c">CL</td><td>66.9</td><td>70.2</td></tr>
+<tr><td>HyperDUM</td><td class="c">CL</td><td><u>67.8</u></td><td><u>71.0</u></td></tr>
+<tr class="ours sep"><td>DRUM (Ours)</td><td class="c">CL</td><td><b>70.9</b></td><td><b>72.9</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <caption><b>Additional computational overhead</b> of the fusion module on aiMotive and nuScenes.</caption>
+            <thead><tr><th>Method</th><th>ΔFLOPs</th><th>ΔParams</th></tr></thead>
+            <tbody>
+<tr class="group"><td colspan="3">aiMotive</td></tr>
+<tr><td>LDU</td><td>264.24M</td><td>44.04M</td></tr>
+<tr><td>HyperDUM</td><td><b>111.84M</b></td><td><u>1.15M</u></td></tr>
+<tr class="ours"><td>DRUM (Ours)</td><td><u>258.08M</u></td><td><b>0.93M</b></td></tr>
+<tr class="group"><td colspan="3">nuScenes</td></tr>
+<tr><td>DeepInteraction</td><td>71.491B</td><td><u>1.006M</u></td></tr>
+<tr><td>SparseFusion</td><td><u>0.256B</u></td><td><b>0.361M</b></td></tr>
+<tr><td>GAFusion</td><td>1,138.924B</td><td>9.301M</td></tr>
+<tr class="ours"><td>DRUM (Ours)</td><td><b>0.127B</b></td><td>1.393M</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tbl-grid">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <caption><b>Ablation</b> on aiMotive (mean AP per setting).</caption>
+            <thead><tr><th>Method</th><th>Diverse</th><th>Corner</th><th>Distant</th></tr></thead>
+            <tbody>
+<tr class="ours"><td>DRUM</td><td><b>69.1</b><span class="s"> / <b>67.6</b></span></td><td><b>68.6</b><span class="s"> / <b>67.3</b></span></td><td><b>52.2</b><span class="s"> / <b>52.7</b></span></td></tr>
+<tr class="sep"><td>w/o Sigmoid Gating</td><td><u>67.5</u><span class="s"> / <u>66.6</u></span></td><td><u>67.1</u><span class="s"> / <u>66.4</u></span></td><td>49.5<span class="s"> / 49.5</span></td></tr>
+<tr><td>w/o ARA</td><td>66.5<span class="s"> / 65.2</span></td><td>65.9<span class="s"> / 64.8</span></td><td>49.1<span class="s"> / 48.6</span></td></tr>
+<tr><td>w/o Region Bottleneck</td><td>66.8<span class="s"> / 66.5</span></td><td>66.5<span class="s"> / 66.2</span></td><td>47.4<span class="s"> / 48.1</span></td></tr>
+<tr><td>w/o 𝓛<sub>ent</sub></td><td>66.4<span class="s"> / 66.1</span></td><td>66.0<span class="s"> / 65.7</span></td><td><u>51.2</u><span class="s"> / <u>51.2</u></span></td></tr>
+<tr><td>w/o 𝓛<sub>bal</sub></td><td>67.0<span class="s"> / 65.6</span></td><td>66.3<span class="s"> / 65.1</span></td><td>49.9<span class="s"> / 50.0</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <caption><b>Sigmoid vs. softmax gating</b> under joint degradation on aiMotive (MB + LF applied to the same frames).</caption>
+            <thead><tr><th>Condition</th><th>Sigmoid (Ours)</th><th>Softmax</th><th>Δ</th></tr></thead>
+            <tbody>
+<tr><td>Clean</td><td><b>69.1</b><span class="s"> / <b>67.6</b></span></td><td>67.5<span class="s"> / 66.6</span></td><td>+1.6<span class="s"> / +1.0</span></td></tr>
+<tr class="sep"><td>MB</td><td><b>68.9</b><span class="s"> / <b>67.5</b></span></td><td>67.4<span class="s"> / 66.6</span></td><td>+1.5<span class="s"> / +0.9</span></td></tr>
+<tr><td>LF</td><td><b>67.7</b><span class="s"> / <b>66.9</b></span></td><td>65.9<span class="s"> / 65.7</span></td><td>+1.8<span class="s"> / +1.2</span></td></tr>
+<tr><td>MB + LF</td><td><b>67.5</b><span class="s"> / <b>66.8</b></span></td><td>65.2<span class="s"> / 65.3</span></td><td><b>+2.3</b><span class="s"> / <b>+1.5</b></span></td></tr>
+<tr class="sep"><td>MB + LF, rain</td><td><b>51.6</b><span class="s"> / <b>52.1</b></span></td><td>47.9<span class="s"> / 49.6</span></td><td><b>+3.7</b><span class="s"> / <b>+2.5</b></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="tbl-note">Replacing sigmoid with softmax gating costs accuracy everywhere, and the gap widens from +1.6 AP on clean inputs to +2.3 AP under joint heavy degradation and +3.7 AP in rain.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============ QUALITATIVE ============ -->
+<section class="sec tinted" id="qualitative">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>What the gates see</h2>
+      <p class="lede">Detections in hard scenes, and maps of which sensor the gates favor at each location.</p>
+    </div>
+
+    <div class="clip-grid detvids reveal">
+      <figure class="figure clipfig">
+        <div class="clip wide"><video data-src="static/video/results/highway.mp4" poster="static/video/results/highway.jpg" muted loop playsinline preload="none" aria-label="DRUM detection results in highway scenes"></video></div>
+        <figcaption><b>Highway.</b> DRUM detections (yellow boxes) from our media supplement.</figcaption>
+      </figure>
+      <figure class="figure clipfig">
+        <div class="clip wide"><video data-src="static/video/results/night.mp4" poster="static/video/results/night.jpg" muted loop playsinline preload="none" aria-label="DRUM detection results in night-time scenes"></video></div>
+        <figcaption><b>Night.</b> DRUM detections in night-time scenes, from our media supplement.</figcaption>
+      </figure>
+    </div>
+
+    <figure class="figure reveal">
+      <div class="img-holder"><img class="zoomable" src="static/img/reliability_map.jpg" alt="Reliability dominance maps overlaid on the rear camera view for a night scene and an urban scene." loading="lazy"></div>
+      <figcaption><b>Reliability dominance maps</b> overlaid on the rear camera view for a night scene (left) and an urban scene (right). Red: the camera gate exceeds the LiDAR gate; blue: the opposite; white: a tie. Each map is normalized independently, so read them for spatial structure rather than absolute gate values. At night the camera is favored only on lit patches; in the urban scene, motion-blurred vegetation and the far lane go to LiDAR.</figcaption>
+    </figure>
+
+    <figure class="figure reveal">
+      <div class="img-holder"><img class="zoomable" src="static/img/Qualitative.jpg" alt="Qualitative comparison of 3D detections from BEVFusion, HyperDUM and DRUM in rainy, night and LiDAR-sparse scenes." loading="lazy"></div>
+      <figcaption><b>Qualitative comparison of 3D object detection results under challenging scenes.</b> In rain, BEVFusion produces inaccurate or overly large boxes and HyperDUM mislocalizes near wiper-occluded regions; at night the baselines miss vehicles in low-visibility areas; with sparse LiDAR they fail on distant objects, while DRUM localizes them more accurately.</figcaption>
+    </figure>
+
+    <figure class="figure reveal">
+      <div class="img-holder"><img class="zoomable" src="static/img/4Cam.jpg" alt="3D detection results visualized across multiple cameras in diverse driving scenarios." loading="lazy"></div>
+      <figcaption><b>Qualitative visualization of 3D detection results under diverse driving scenarios.</b></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ BIBTEX ============ -->
+<section class="sec" id="bibtex">
+  <div class="wrap">
+    <div class="sec-head"><h2>BibTeX</h2></div>
+    <!-- TODO: add pages (and url/doi) from the official AAAI 2027 proceedings once available -->
+    <div class="bib">
+      <button class="copy-btn" id="copy-bib" type="button">Copy</button>
+<pre id="bibtex">@inproceedings{kim2027drum,
+  title     = {DRUM: Dense Reliability Utilization Module for Robust Autonomous Driving Perception},
+  author    = {Kim, Junhyung and Kang, Mingu and Choi, YunSeok},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  year      = {2027}
+}</pre>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>© 2027 Junhyung Kim, Mingu Kang, YunSeok Choi · Sungkyunkwan University · Seoul National University</p>
+    <p>Explainer clips are illustrative and use stock footage; all reported numbers come from the paper.</p>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Enlarged figure"><img alt=""></div>
+<script src="static/js/main.js"></script>
+</body>
+</html>
